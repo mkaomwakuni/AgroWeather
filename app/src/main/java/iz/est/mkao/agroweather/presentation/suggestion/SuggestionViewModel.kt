@@ -4,22 +4,15 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import iz.est.mkao.agroweather.data.model.WeatherResponse
 import iz.est.mkao.agroweather.domain.repository.WeatherRepository
-import iz.est.mkao.agroweather.presentation.common.LoadingState
+import iz.est.mkao.agroweather.presentation.state.LoadingState
+import iz.est.mkao.agroweather.presentation.state.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-data class SuggestionUiState(
-    val weatherData: WeatherResponse? = null,
-    val weatherLoadingState: LoadingState = LoadingState.Idle,
-    val error: String? = null,
-    val lastFetchTime: Long = 0L,
-)
 
 @HiltViewModel
 class SuggestionViewModel @Inject constructor(
@@ -67,7 +60,7 @@ class SuggestionViewModel @Inject constructor(
     private fun fetchCurrentWeather() {
         Log.d(TAG, "Fetching current weather for location: $DEFAULT_LOCATION")
 
-        _uiState.update { it.copy(weatherLoadingState = LoadingState.Loading) }
+        _uiState.update { it.copy(weatherLoadingState = LoadingState.Loading, error = null) }
 
         viewModelScope.launch {
             try {
@@ -84,24 +77,22 @@ class SuggestionViewModel @Inject constructor(
                         Log.d(TAG, "Weather data fetched successfully for ${weatherResponse.resolvedAddress}")
                     }
                     .onFailure { error ->
-                        val errorMessage = "Failed to fetch weather data: ${error.localizedMessage}"
                         _uiState.update {
                             it.copy(
-                                weatherLoadingState = LoadingState.Error(errorMessage, error),
-                                error = errorMessage,
+                                weatherLoadingState = LoadingState.Idle,
+                                error = UiError.fromThrowable(error),
                             )
                         }
-                        Log.e(TAG, errorMessage, error)
+                        Log.e(TAG, "Failed to fetch weather data", error)
                     }
             } catch (e: Exception) {
-                val errorMessage = "Error fetching weather data: ${e.localizedMessage}"
                 _uiState.update {
                     it.copy(
-                        weatherLoadingState = LoadingState.Error(errorMessage, e),
-                        error = errorMessage,
+                        weatherLoadingState = LoadingState.Idle,
+                        error = UiError.fromThrowable(e),
                     )
                 }
-                Log.e(TAG, errorMessage, e)
+                Log.e(TAG, "Error fetching weather data", e)
             }
         }
     }

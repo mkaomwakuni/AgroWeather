@@ -2,8 +2,17 @@ package iz.est.mkao.agroweather.presentation.suggestion
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -12,36 +21,55 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Article
-import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Grain
+import androidx.compose.material.icons.filled.Grass
+import androidx.compose.material.icons.filled.Nature
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Recycling
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Shower
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import coil.compose.AsyncImage
-import iz.est.mkao.agroweather.data.model.NewsArticle
-import iz.est.mkao.agroweather.presentation.common.LoadingState
 import iz.est.mkao.agroweather.presentation.news.NewsViewModel
-import iz.est.mkao.agroweather.presentation.suggestion.components.WeatherOvercastSection
-import iz.est.mkao.agroweather.presentation.suggestion.components.AgroNewsSection
 import iz.est.mkao.agroweather.presentation.suggestion.components.AgroAISection
-import iz.est.mkao.agroweather.ui.theme.*
+import iz.est.mkao.agroweather.presentation.suggestion.components.AgroNewsSection
+import iz.est.mkao.agroweather.presentation.suggestion.components.WeatherOvercastSection
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,14 +180,6 @@ fun SuggestionScreen(
     }
 }
 
-
-
-
-
-
-
-
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AskAISection(
@@ -167,7 +187,7 @@ fun AskAISection(
     onQuestionChange: (String) -> Unit,
     onSendQuestion: (String) -> Unit,
     onQuickQuestionClick: (String) -> Unit,
-    weatherData: iz.est.mkao.farmweather.data.model.WeatherResponse?,
+    weatherData: iz.est.mkao.agroweather.data.model.WeatherResponse?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -392,7 +412,7 @@ data class PopularTopic(
     val question: String,
 )
 
-fun generateSmartSuggestions(weatherData: iz.est.mkao.farmweather.data.model.WeatherResponse?): List<QuestionSuggestion> {
+fun generateSmartSuggestions(weatherData: iz.est.mkao.agroweather.data.model.WeatherResponse?): List<QuestionSuggestion> {
     val suggestions = mutableListOf<QuestionSuggestion>()
     
     weatherData?.currentConditions?.let { conditions ->

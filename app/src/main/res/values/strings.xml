@@ -246,7 +246,6 @@
 	<string name="uv_index_desc">UV index level</string>
 
 	<!-- Navigation -->
-	<string name="radar">Radar</string>
 	<string name="live">Live</string>
 	<string name="saved_chats">Saved Chats</string>
 	<string name="no_saved_chats">No Saved Chats</string>

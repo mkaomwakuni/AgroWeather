@@ -31,7 +31,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun FarmWeatherTheme(
+fun AgroWeatherTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Completely disable dynamic colors
     dynamicColor: Boolean = false,

@@ -75,8 +75,8 @@ class PromptViewModel @Inject constructor(
             }
         }
     }
-    
-    private fun generateWeatherBasedSuggestions(weatherData: iz.est.mkao.farmweather.data.model.WeatherResponse): List<String> {
+
+    private fun generateWeatherBasedSuggestions(weatherData: iz.est.mkao.agroweather.data.model.WeatherResponse): List<String> {
         val suggestions = mutableListOf<String>()
         val currentConditions = weatherData.currentConditions
         val today = weatherData.days.firstOrNull()

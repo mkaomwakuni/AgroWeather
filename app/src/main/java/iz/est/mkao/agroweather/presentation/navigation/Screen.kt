@@ -5,7 +5,6 @@ import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -27,7 +26,6 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
             return "chat?suggestion=$encodedSuggestion&cityName=$encodedCity&latitude=$latitude&longitude=$longitude"
         }
     }
-    object Radar : Screen("radar", "Radar", Icons.Default.Map)
     object AISuggestions : Screen("ai_suggestions", "AI Suggestions", Icons.Default.AutoAwesome)
     object NewsDetails : Screen("news_details", "News Details", Icons.Default.Article) {
         fun createRoute(articleId: String): String {
@@ -42,6 +40,5 @@ val bottomNavItems = listOf(
     Screen.Weather,
     Screen.AISuggestions,
     Screen.Prompt,
-    Screen.Radar,
     Screen.Settings,
 )
