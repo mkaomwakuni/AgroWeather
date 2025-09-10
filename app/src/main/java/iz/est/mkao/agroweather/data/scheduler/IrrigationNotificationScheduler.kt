@@ -55,7 +55,7 @@ class IrrigationNotificationScheduler @Inject constructor(
             repeatIntervalTimeUnit = TimeUnit.HOURS,
         )
             .setConstraints(constraints)
-            .setInitialDelay(calculateInitialDelayForMorning(), TimeUnit.MILLISECONDS)
+            .setInitialDelay(getMorningTime() - System.currentTimeMillis(), TimeUnit.MILLISECONDS)
             .build()
 
         workManager.enqueueUniquePeriodicWork(
@@ -82,7 +82,7 @@ class IrrigationNotificationScheduler @Inject constructor(
             repeatIntervalTimeUnit = TimeUnit.HOURS,
         )
             .setConstraints(constraints)
-            .setInitialDelay(calculateInitialDelayForEvening(), TimeUnit.MILLISECONDS)
+            .setInitialDelay(getEveningTime() - System.currentTimeMillis(), TimeUnit.MILLISECONDS)
             .build()
 
         workManager.enqueueUniquePeriodicWork(
@@ -158,14 +158,9 @@ class IrrigationNotificationScheduler @Inject constructor(
         return workInfos.isNotEmpty() && workInfos.any { !it.state.isFinished }
     }
 
-    /**
-     * Calculate initial delay to schedule morning check at 7 AM
-     */
-    private fun calculateInitialDelayForMorning(): Long {
-        val now = System.currentTimeMillis()
+    private fun getMorningTime(): Long {
         val calendar = java.util.Calendar.getInstance()
 
-        // Set to 7 AM today
         calendar.set(java.util.Calendar.HOUR_OF_DAY, 7)
         calendar.set(java.util.Calendar.MINUTE, 0)
         calendar.set(java.util.Calendar.SECOND, 0)
@@ -173,22 +168,16 @@ class IrrigationNotificationScheduler @Inject constructor(
 
         var targetTime = calendar.timeInMillis
 
-        // If 7 AM has passed today, schedule for tomorrow
-        if (targetTime <= now) {
-            targetTime += 24 * 60 * 60 * 1000 // Add 24 hours
+        if (targetTime <= System.currentTimeMillis()) {
+            targetTime += TimeUnit.DAYS.toMillis(1)
         }
 
-        return targetTime - now
+        return targetTime
     }
 
-    /**
-     * Calculate initial delay to schedule evening check at 6 PM
-     */
-    private fun calculateInitialDelayForEvening(): Long {
-        val now = System.currentTimeMillis()
+    private fun getEveningTime(): Long {
         val calendar = java.util.Calendar.getInstance()
 
-        // Set to 6 PM today
         calendar.set(java.util.Calendar.HOUR_OF_DAY, 18)
         calendar.set(java.util.Calendar.MINUTE, 0)
         calendar.set(java.util.Calendar.SECOND, 0)
@@ -196,12 +185,11 @@ class IrrigationNotificationScheduler @Inject constructor(
 
         var targetTime = calendar.timeInMillis
 
-        // If 6 PM has passed today, schedule for tomorrow
-        if (targetTime <= now) {
-            targetTime += 24 * 60 * 60 * 1000 // Add 24 hours
+        if (targetTime <= System.currentTimeMillis()) {
+            targetTime += TimeUnit.DAYS.toMillis(1)
         }
 
-        return targetTime - now
+        return targetTime
     }
 
     /**

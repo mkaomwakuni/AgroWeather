@@ -33,7 +33,7 @@ class IrrigationNotificationWorker @AssistedInject constructor(
         const val WORK_NAME = "irrigation_notification_work"
     }
 
-    override suspend fun doWork(): ListenableWorker.Result = withContext(Dispatchers.IO) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
             Logger.d(TAG, "Starting irrigation notification check")
 
