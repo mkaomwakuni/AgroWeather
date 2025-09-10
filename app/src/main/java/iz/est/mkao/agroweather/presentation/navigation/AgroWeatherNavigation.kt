@@ -23,8 +23,13 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 
-// Dynamic color schemes for different screens
+/**
+ * Dynamic color schemes for different screens in the application.
+ * This follows DRY principle by centralizing color definitions and the
+ * Single Responsibility Principle by focusing on color management.
+ */
 object DynamicColors {
+    /** Color scheme for weather-related screens */
     val weatherColors = Brush.verticalGradient(
         colors = listOf(
             Color(0xFF2196F3), // Blue
@@ -32,6 +37,7 @@ object DynamicColors {
         ),
     )
 
+    /** Color scheme for AI suggestions screens */
     val aiSuggestionsColors = Brush.verticalGradient(
         colors = listOf(
             Color(0xFF9C27B0), // Purple
@@ -39,6 +45,7 @@ object DynamicColors {
         ),
     )
 
+    /** Color scheme for chat screens */
     val chatColors = Brush.verticalGradient(
         colors = listOf(
             Color(0xFF2196F3), // Blue
@@ -60,25 +67,28 @@ object DynamicColors {
         ),
     )
 
-    val radarColors = Brush.verticalGradient(
-        colors = listOf(
-            Color(0xFF4CAF50), // Green
-            Color(0xFF2196F3), // Blue
-        ),
-    )
-
+    /**
+     * Returns the appropriate color scheme for a given screen route.
+     * Follows the Factory pattern to provide colors based on route.
+     *
+     * @param route The navigation route
+     * @return The appropriate color brush for the screen
+     */
     fun getColorForScreen(route: String?): Brush {
         return when (route) {
             Screen.Weather.route -> weatherColors
             Screen.AISuggestions.route -> aiSuggestionsColors
             Screen.Chat.route -> chatColors
-            Screen.Radar.route -> radarColors
             Screen.Settings.route -> settingsColors
-            else -> weatherColors // Default
+            else -> weatherColors // Default fallback
         }
     }
 }
 
+/**
+ * Main navigation component for the AgroWeather application.
+ * Implements a bottom navigation pattern with proper state management.
+ */
 @Composable
 fun AgroWeatherNavigation() {
     val navController = rememberNavController()
@@ -101,23 +111,7 @@ fun AgroWeatherNavigation() {
                     icon = { Icon(screen.icon, contentDescription = null) },
                     selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
                     onClick = {
-                        try {
-                            navController.navigate(screen.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        } catch (e: IllegalArgumentException) {
-                            // Handle navigation error gracefully
-                            navController.navigate(screen.route) {
-                                launchSingleTop = true
-                            }
-                        } catch (e: IllegalStateException) {
-                            // Handle NavController not initialized error
-                            navController.navigate(screen.route)
-                        }
+                        navigateToScreen(navController, screen)
                     },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = MaterialTheme.colorScheme.onSurface,
@@ -132,7 +126,40 @@ fun AgroWeatherNavigation() {
     }
 }
 
-// CompositionLocal for providing dynamic colors
+/**
+ * Handles navigation with proper error handling.
+ * Follows the Single Responsibility Principle by handling only navigation logic.
+ *
+ * @param navController The navigation controller
+ * @param screen The target screen to navigate to
+ */
+private fun navigateToScreen(
+    navController: androidx.navigation.NavHostController,
+    screen: Screen
+) {
+    try {
+        navController.navigate(screen.route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    } catch (e: IllegalArgumentException) {
+        // Handle navigation error gracefully
+        navController.navigate(screen.route) {
+            launchSingleTop = true
+        }
+    } catch (e: IllegalStateException) {
+        // Handle NavController not initialized error
+        navController.navigate(screen.route)
+    }
+}
+
+/**
+ * CompositionLocal for providing dynamic colors throughout the app.
+ * This enables theme consistency across different screens.
+ */
 val LocalDynamicColors = compositionLocalOf<Brush> {
     DynamicColors.weatherColors
 }
@@ -140,5 +167,5 @@ val LocalDynamicColors = compositionLocalOf<Brush> {
 @Preview
 @Composable
 fun AgroWeatherAppPreview() {
-    FarmWeatherNavigation()
+    AgroWeatherNavigation()
 }

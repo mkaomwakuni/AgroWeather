@@ -2,7 +2,8 @@ package iz.est.mkao.agroweather.presentation.chat
 
 import iz.est.mkao.agroweather.data.model.ChatMessageUi
 import iz.est.mkao.agroweather.data.model.ChatSession
-import iz.est.mkao.agroweather.presentation.common.LoadingState
+import iz.est.mkao.agroweather.presentation.state.LoadingState
+import iz.est.mkao.agroweather.presentation.state.UiError
 
 /**
  * Represents the UI state for the chat screen with proper state management
@@ -22,17 +23,17 @@ data class ChatUiState(
     val weatherLoadingState: LoadingState = LoadingState.Idle,
 
     // Error states
-    val error: String? = null,
+    val error: UiError? = null,
 ) {
     val isLoading: Boolean get() =
-        messagesLoadingState is LoadingState.Loading ||
-            sendMessageLoadingState is LoadingState.Loading ||
-            sessionsLoadingState is LoadingState.Loading ||
-            weatherLoadingState is LoadingState.Loading
+        messagesLoadingState == LoadingState.Loading ||
+                sendMessageLoadingState == LoadingState.Loading ||
+                sessionsLoadingState == LoadingState.Loading ||
+                weatherLoadingState == LoadingState.Loading
 
     val canSendMessage: Boolean get() =
         currentInput.isNotBlank() &&
-            sendMessageLoadingState !is LoadingState.Loading &&
+                sendMessageLoadingState != LoadingState.Loading &&
             currentSessionId != null
 }
 

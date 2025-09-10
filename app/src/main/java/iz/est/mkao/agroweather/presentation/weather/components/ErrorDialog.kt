@@ -18,11 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import iz.est.mkao.agroweather.presentation.weather.WeatherError
+import iz.est.mkao.agroweather.presentation.state.UiError
 
 @Composable
 fun ErrorDialog(
-    error: WeatherError,
+    error: UiError,
     onDismiss: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -67,11 +67,11 @@ fun ErrorDialog(
     }
 }
 
-private fun getErrorTitle(error: WeatherError): String {
+private fun getErrorTitle(error: UiError): String {
     return when (error) {
-        is WeatherError.NetworkError -> "Network Error"
-        is WeatherError.ApiError -> "Service Error"
-        is WeatherError.LocationError -> "Location Error"
-        is WeatherError.UnknownError -> "Unexpected Error"
+        is UiError.NetworkError -> "Network Error"
+        is UiError.ApiError -> "Service Error"
+        is UiError.LocationError -> "Location Error"
+        is UiError.UnknownError -> "Unexpected Error"
     }
 }

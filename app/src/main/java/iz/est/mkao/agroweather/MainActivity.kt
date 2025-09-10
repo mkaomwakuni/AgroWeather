@@ -10,13 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import iz.est.mkao.agroweather.data.preferences.UserPreferences
-import iz.est.mkao.agroweather.presentation.navigation.FarmWeatherNavigation
-import iz.est.mkao.agroweather.ui.theme.FarmWeatherTheme
+import iz.est.mkao.agroweather.presentation.navigation.AgroWeatherNavigation
+import iz.est.mkao.agroweather.ui.theme.AgroWeatherTheme
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -36,15 +35,14 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun AgroWeatherApp() {
-        // Observe theme changes from UserPreferences StateFlow
         val isDarkTheme by userPreferences.isDarkThemeFlow.collectAsStateWithLifecycle()
 
-        FarmWeatherTheme(darkTheme = isDarkTheme) {
+        AgroWeatherTheme(darkTheme = isDarkTheme) {
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 color = Color.Transparent,
             ) {
-                FarmWeatherNavigation()
+                AgroWeatherNavigation()
             }
         }
     }

@@ -174,9 +174,29 @@ fun WeatherSettingsScreen(
                 }
             }
 
-            // Add bottom padding for content visibility
             item {
                 Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            uiState.saveMessage?.let { message ->
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        ),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            text = message,
+                            modifier = Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             }
         }
 
@@ -224,14 +244,6 @@ fun WeatherSettingsScreen(
             AboutDialog(
                 onDismiss = { viewModel.hideAboutDialog() },
             )
-        }
-
-        // Save message
-        uiState.saveMessage?.let { message ->
-            LaunchedEffect(message) {
-                kotlinx.coroutines.delay(2000)
-                viewModel.clearSaveMessage()
-            }
         }
     }
 }

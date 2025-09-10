@@ -1,7 +1,6 @@
 package iz.est.mkao.agroweather.util
 
-import androidx.compose.ui.res.stringResource
-import iz.est.mkao.agroweather.R
+import android.util.Log
 import retrofit2.HttpException
 import java.io.IOException
 import java.net.ConnectException
@@ -19,28 +18,31 @@ object ErrorHandler {
      * Convert exceptions to user-friendly error messages
      */
     fun getErrorMessage(throwable: Throwable): String {
-        SecureLogger.e(TAG, "Error occurred", throwable)
+        return getSimpleErrorMessage(throwable)
+    }
 
+    fun handleError(tag: String, message: String, throwable: Throwable? = null): String {
+        val errorMsg = throwable?.localizedMessage ?: message
+        Log.e(tag, "$message: $errorMsg", throwable)
+        return errorMsg
+    }
+
+    fun getSimpleErrorMessage(throwable: Throwable): String {
         return when (throwable) {
             is UnknownHostException,
-            is ConnectException -> "No internet connection. Please check your network."
+            is ConnectException -> "No internet connection"
 
-            is SocketTimeoutException -> "Request timed out. Please try again."
-
+            is SocketTimeoutException -> "Connection timeout"
             is HttpException -> when (throwable.code()) {
-                401 -> "Authentication failed. Please check your API keys."
-                403 -> "Access forbidden. Please check your permissions."
-                404 -> "Requested resource not found."
-                429 -> "Too many requests. Please try again later."
-                500, 502, 503, 504 -> "Server error. Please try again later."
-                else -> "Server error (${throwable.code()}). Please try again."
+                401 -> "Authentication failed"
+                403 -> "Access forbidden"
+                404 -> "Requested resource not found"
+                429 -> "Too many requests"
+                500, 502, 503, 504 -> "Server error"
+                else -> "Server error (${throwable.code()})"
             }
-
-            is IOException -> "Network error. Please check your connection."
-
-            is SecurityException -> "Permission denied. Please check app permissions."
-
-            else -> throwable.message ?: "An unexpected error occurred."
+            is IOException -> "Network error"
+            else -> throwable.localizedMessage ?: "Unknown error occurred"
         }
     }
 

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import iz.est.mkao.agroweather.data.preferences.UserPreferences
 import iz.est.mkao.agroweather.data.repository.CityRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -137,8 +138,7 @@ class WeatherSettingsViewModel @Inject constructor(
                 saveMessage = "Settings saved successfully!",
             )
 
-            // Clear the save message after a delay
-            kotlinx.coroutines.delay(2000)
+            delay(2000)
             _uiState.value = _uiState.value.copy(
                 isSaved = false,
                 saveMessage = null,

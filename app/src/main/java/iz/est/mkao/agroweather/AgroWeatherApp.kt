@@ -7,6 +7,15 @@ import iz.est.mkao.agroweather.data.preferences.UserPreferences
 import iz.est.mkao.agroweather.data.scheduler.IrrigationNotificationScheduler
 import iz.est.mkao.agroweather.util.AppLifecycleObserver
 import javax.inject.Inject
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import iz.est.mkao.agroweather.data.worker.IrrigationNotificationWorker
+import java.util.Calendar
+import java.util.concurrent.TimeUnit
 
 @HiltAndroidApp
 class AgroWeatherApp : Application() {
@@ -17,76 +26,59 @@ class AgroWeatherApp : Application() {
     @Inject
     lateinit var userPreferences: UserPreferences
 
-    private lateinit var lifecycleObserver: AppLifecycleObserver
-
     override fun onCreate() {
         super.onCreate()
 
-
-        lifecycleObserver = AppLifecycleObserver(this)
-        lifecycleObserver.register()
-
-        // Validate API keys on startup
         validateApiKeys()
-
-
-        initializeIrrigationNotifications()
-
-
+        scheduleCriticalNotifications()
     }
 
     private fun validateApiKeys() {
         val missingKeys = mutableListOf<String>()
 
-        if (WEATHER_API_KEY.isBlank()) missingKeys.add("WEATHER_API_KEY")
-        if (GEMINI_API_KEY.isBlank()) missingKeys.add("GEMINI_API_KEY")
-        if (NEWS_API_KEY.isBlank()) missingKeys.add("NEWS_API_KEY")
+        if (BuildConfig.WEATHER_API_KEY == "your_weather_api_key_here") {
+            missingKeys.add("WEATHER_API_KEY")
+        }
+
+        if (BuildConfig.GEMINI_API_KEY == "your_gemini_api_key_here") {
+            missingKeys.add("GEMINI_API_KEY")
+        }
+
+        if (BuildConfig.NEWS_API_KEY == "your_news_api_key_here") {
+            missingKeys.add("NEWS_API_KEY")
+        }
 
         if (missingKeys.isNotEmpty()) {
-            val message = "Missing API keys: ${missingKeys.joinToString(", ")}. Please check local.properties file."
-            Log.e(TAG, message)
-
-            if (!DEBUG_MODE) {
-                // In production, we should handle missing API keys gracefully
-                throw IllegalStateException(message)
-            }
+            Log.w("AgroWeatherApp", "Missing API keys: ${missingKeys.joinToString(", ")}")
         }
     }
 
-    /**
-     * Initialize irrigation notification scheduling based on user preferences
-     */
-    private fun initializeIrrigationNotifications() {
-        try {
-            if (userPreferences.irrigationNotificationsEnabled) {
+    private fun scheduleCriticalNotifications() {
+        val calendar = Calendar.getInstance()
+        val currentMonth = calendar.get(Calendar.MONTH)
 
-                irrigationNotificationScheduler.enableNotifications()
+        if (currentMonth in Calendar.MARCH..Calendar.OCTOBER) {
+            val workRequest = PeriodicWorkRequestBuilder<IrrigationNotificationWorker>(
+                repeatInterval = 6,
+                repeatIntervalTimeUnit = TimeUnit.HOURS
+            ).setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            ).build()
 
-                // Schedule urgent checks during growing season (March-October)
-                val currentMonth = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH)
-                if (currentMonth in 2..9) { // March (2) to October (9)
-                    irrigationNotificationScheduler.scheduleUrgentChecks()
-
-                }
-            } else {
-
-                irrigationNotificationScheduler.disableNotifications()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error initializing irrigation notifications", e)
+            WorkManager.getInstance(this)
+                .enqueueUniquePeriodicWork(
+                    "critical_irrigation_check",
+                    ExistingPeriodicWorkPolicy.KEEP,
+                    workRequest
+                )
         }
     }
 
     companion object {
-        private const val TAG = "AgroWeatherApp"
-
-        // API keys loaded securely from BuildConfig
         val WEATHER_API_KEY: String get() = BuildConfig.WEATHER_API_KEY
         val GEMINI_API_KEY: String get() = BuildConfig.GEMINI_API_KEY
         val NEWS_API_KEY: String get() = BuildConfig.NEWS_API_KEY
-
-        // Debug and logging configuration
-        val DEBUG_MODE: Boolean get() = BuildConfig.DEBUG_MODE
-        val LOG_LEVEL: String get() = BuildConfig.LOG_LEVEL
     }
 }

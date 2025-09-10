@@ -21,12 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ArrowBack
-
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material3.CircularProgressIndicator
-import iz.est.mkao.agroweather.presentation.common.LottieLoadingAnimation
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,14 +43,14 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import iz.est.mkao.agroweather.R
-import iz.est.mkao.agroweather.presentation.common.LoadingState
+import iz.est.mkao.agroweather.presentation.common.LottieLoadingAnimation
+import iz.est.mkao.agroweather.presentation.state.LoadingState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,7 +144,7 @@ fun ChatScreen(
 
             // Auto-scroll to bottom when new messages arrive or when loading
             LaunchedEffect(uiState.messages.size, uiState.sendMessageLoadingState) {
-                if (uiState.messages.isNotEmpty() || uiState.sendMessageLoadingState is LoadingState.Loading) {
+                if (uiState.messages.isNotEmpty() || uiState.sendMessageLoadingState == LoadingState.Loading) {
                     scrollState.animateScrollTo(scrollState.maxValue)
                 }
             }
@@ -159,7 +155,7 @@ fun ChatScreen(
                     .verticalScroll(scrollState),
             ) {
                 // Show initial prompt if no messages and loading
-                if (uiState.messages.isEmpty() && suggestion.isNotEmpty() && uiState.sendMessageLoadingState is LoadingState.Loading) {
+                if (uiState.messages.isEmpty() && suggestion.isNotEmpty() && uiState.sendMessageLoadingState == LoadingState.Loading) {
 
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Spacer(modifier = Modifier.weight(0.15f))
@@ -415,7 +411,7 @@ fun ChatScreen(
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primary),
                 ) {
-                    if (uiState.sendMessageLoadingState is LoadingState.Loading) {
+                    if (uiState.sendMessageLoadingState == LoadingState.Loading) {
                         LottieLoadingAnimation(
                             animationRes = R.raw.loading_animation,
                             modifier = Modifier.size(28.dp),
@@ -445,7 +441,7 @@ fun ChatScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = error,
+                            text = error.message,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f),
                         )
@@ -465,13 +461,3 @@ fun ChatScreen(
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun ChatScreenPreview() {
-    ChatScreen(
-        suggestion = "How will today's weather affect my crops?",
-        cityName = "Washington D.C.",
-        latitude = 38.9697,
-        longitude = -77.385,
-    )
-}

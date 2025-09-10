@@ -3,8 +3,9 @@ package iz.est.mkao.agroweather.presentation.news
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import iz.est.mkao.agroweather.data.model.NewsArticle
 import iz.est.mkao.agroweather.data.repository.NewsRepository
+import iz.est.mkao.agroweather.presentation.state.UiError
+import iz.est.mkao.agroweather.util.Result
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,20 +28,20 @@ class NewsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             when (val result = newsRepository.getLatestAgriculturalNews()) {
-                is iz.est.mkao.farmweather.util.Result.Success -> {
+                is Result.Success -> {
                     _uiState.value = _uiState.value.copy(
                         news = result.data,
                         isLoading = false,
                         error = null,
                     )
                 }
-                is iz.est.mkao.farmweather.util.Result.Error -> {
+                is Result.Error -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        error = result.exception.message ?: "Failed to load news",
+                        error = UiError.fromThrowable(result.exception),
                     )
                 }
-                is iz.est.mkao.farmweather.util.Result.Loading -> {
+                is Result.Loading -> {
                     // Keep loading state
                 }
             }
@@ -51,20 +52,20 @@ class NewsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             when (val result = newsRepository.searchAgriculturalNews(query)) {
-                is iz.est.mkao.farmweather.util.Result.Success -> {
+                is Result.Success -> {
                     _uiState.value = _uiState.value.copy(
                         news = result.data,
                         isLoading = false,
                         error = null,
                     )
                 }
-                is iz.est.mkao.farmweather.util.Result.Error -> {
+                is Result.Error -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        error = result.exception.message ?: "Failed to search news",
+                        error = UiError.fromThrowable(result.exception),
                     )
                 }
-                is iz.est.mkao.farmweather.util.Result.Loading -> {
+                is Result.Loading -> {
                     // Keep loading state
                 }
             }
@@ -75,9 +76,3 @@ class NewsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(error = null)
     }
 }
-
-data class NewsUiState(
-    val news: List<NewsArticle> = emptyList(),
-    val isLoading: Boolean = false,
-    val error: String? = null,
-)

@@ -18,6 +18,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import iz.est.mkao.agroweather.presentation.state.LoadingState
+import iz.est.mkao.agroweather.presentation.state.UiError
+import iz.est.mkao.agroweather.ui.colors.WeatherColors
 import iz.est.mkao.agroweather.presentation.weather.components.CityPickerDialog
 import iz.est.mkao.agroweather.presentation.weather.components.ErrorDialog
 import iz.est.mkao.agroweather.presentation.weather.components.LoadingScreen
@@ -58,8 +61,8 @@ fun WeatherApp(
         uiState.weatherData?.currentConditions?.temp
     ) {
         uiState.weatherData?.currentConditions?.let { current ->
-            viewModel.getWeatherColors(current.icon, current.temp)
-        } ?: iz.est.mkao.farmweather.domain.model.WeatherThemeColors(
+            WeatherColors.getWeatherColors(current.icon, current.temp)
+        } ?: iz.est.mkao.agroweather.domain.model.WeatherThemeColors(
             primary = androidx.compose.ui.graphics.Color(0xFF6BA6CD),
             secondary = androidx.compose.ui.graphics.Color(0xFF8BB8E8),
             accent = androidx.compose.ui.graphics.Color(0xFF4A90E2)
@@ -89,7 +92,7 @@ fun WeatherApp(
         }
 
         // Error display
-        uiState.error?.let { error: WeatherError ->
+        uiState.error?.let { error: UiError ->
             ErrorDialog(
                 error = error,
                 onDismiss = { viewModel.clearError() },

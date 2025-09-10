@@ -25,38 +25,26 @@ class IrrigationService {
         val recommendations = mutableListOf<IrrigationRecommendation>()
         val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
-        // Limit to the number of days to consider from parameters
         val daysToAnalyze = weatherData.days.take(parameters.daysToConsider)
 
         for (day in daysToAnalyze) {
-            // Skip days that already have significant precipitation
             if (day.precip > 5.0) {
                 continue
             }
 
             val date = LocalDate.parse(day.datetime, dateFormatter)
 
-
-
-            // 1. Soil Moisture Component (0.0-1.0)
-            // Lower soil moisture means higher irrigation need
             val soilMoistureScore = day.soilMoisture?.let {
                 calculateSoilMoistureScore(it, parameters.minSoilMoisture)
-            } ?: 0.5f // Default if no soil moisture data
+            } ?: 0.5f
 
-            // 2. Precipitation Probability Component (0.0-1.0)
-            // Lower probability means better for irrigation
             val precipProbScore = calculatePrecipProbabilityScore(
                 day.precipprob,
                 parameters.maxPrecipProbability,
             )
 
-            // 3. Wind Component (0.0-1.0)
-            // Lower wind speed is better for irrigation
             val windScore = calculateWindScore(day.windspeed, parameters.maxWindSpeed)
 
-            // 4. Temperature Component (0.0-1.0)
-            // Temperature within optimal range is better
             val tempScore = calculateTemperatureScore(
                 day.temp,
                 parameters.optimalTemperatureRange.first,
@@ -71,7 +59,6 @@ class IrrigationService {
                 tempScore = tempScore,
             )
 
-            // Generate recommendation reason
             val reason = generateRecommendationReason(
                 day,
                 overallScore,
@@ -81,7 +68,6 @@ class IrrigationService {
                 tempScore,
             )
 
-            // Create recommendation object
             val recommendation = IrrigationRecommendation(
                 date = date,
                 score = overallScore,
@@ -100,7 +86,6 @@ class IrrigationService {
             recommendations.add(recommendation)
         }
 
-        // Sort by score in descending order (best days first)
         return recommendations.sortedByDescending { it.score }
     }
 
@@ -111,13 +96,13 @@ class IrrigationService {
         soilMoisture: Double,
         minThreshold: Double,
     ): Float {
-        // Normalize to 0-1 range where 0 = minThreshold and 1 = 0.0
-        // Lower soil moisture means higher irrigation need
-        return if (soilMoisture <= minThreshold) {
-            1.0f // Maximum score (highest need)
+        if (soilMoisture <= minThreshold) {
+            return 1.0f
         } else {
-            // Linear interpolation between minThreshold and 1.0
-            ((1.0 - ((soilMoisture - minThreshold) / (1.0 - minThreshold))).toFloat()).coerceIn(0.0f, 1.0f)
+            return ((1.0 - ((soilMoisture - minThreshold) / (1.0 - minThreshold))).toFloat()).coerceIn(
+                0.0f,
+                1.0f
+            )
         }
     }
 
@@ -128,13 +113,10 @@ class IrrigationService {
         precipProbability: Double,
         maxThreshold: Double,
     ): Float {
-        // Normalize to 0-1 range where 0 = maxThreshold and 1 = 0%
-        // Lower precipitation probability means better for irrigation
-        return if (precipProbability >= maxThreshold) {
-            0.0f // Minimum score (not good for irrigation)
+        if (precipProbability >= maxThreshold) {
+            return 0.0f
         } else {
-            // Linear interpolation between 0 and maxThreshold
-            ((1.0 - (precipProbability / maxThreshold)).toFloat()).coerceIn(0.0f, 1.0f)
+            return ((1.0 - (precipProbability / maxThreshold)).toFloat()).coerceIn(0.0f, 1.0f)
         }
     }
 
@@ -145,13 +127,10 @@ class IrrigationService {
         windSpeed: Double,
         maxThreshold: Double,
     ): Float {
-        // Normalize to 0-1 range where 0 = maxThreshold and 1 = 0
-        // Lower wind speed is better for irrigation
-        return if (windSpeed >= maxThreshold) {
-            0.0f // Minimum score (not good for irrigation)
+        if (windSpeed >= maxThreshold) {
+            return 0.0f
         } else {
-            // Linear interpolation between 0 and maxThreshold
-            (1.0 - (windSpeed / maxThreshold)).toFloat().coerceIn(0.0f, 1.0f)
+            return (1.0 - (windSpeed / maxThreshold)).toFloat().coerceIn(0.0f, 1.0f)
         }
     }
 
@@ -163,15 +142,12 @@ class IrrigationService {
         minOptimal: Double,
         maxOptimal: Double,
     ): Float {
-        // Normalize to 0-1 range where 1 = within optimal range
         return when {
             temperature in minOptimal..maxOptimal -> 1.0f
             temperature < minOptimal -> {
-                // Linear decrease below minimum optimal
                 (0.5 + (temperature / (2 * minOptimal))).toFloat().coerceIn(0.0f, 1.0f)
             }
-            else -> { // temperature > maxOptimal
-                // Linear decrease above maximum optimal
+            else -> {
                 (1.0 - ((temperature - maxOptimal) / maxOptimal) * 0.5).toFloat().coerceIn(0.0f, 1.0f)
             }
         }
@@ -186,8 +162,6 @@ class IrrigationService {
         windScore: Float,
         tempScore: Float,
     ): Float {
-        // Weighted average of components
-        // Soil moisture and precipitation probability are most important
         val totalScore = (soilMoistureScore * 0.4f) +
             (precipProbScore * 0.3f) +
             (windScore * 0.2f) +
@@ -216,7 +190,6 @@ class IrrigationService {
             else -> sb.append("Not recommended for irrigation. ")
         }
 
-        // Add specific details
         if (soilMoistureScore > 0.7) {
             sb.append("Soil moisture is low. ")
         }

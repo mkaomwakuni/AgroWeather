@@ -30,7 +30,7 @@ fun AgroAISection(
     onQuestionChange: (String) -> Unit,
     onSendQuestion: (String) -> Unit,
     onQuickQuestionClick: (String) -> Unit,
-    weatherData: iz.est.mkao.farmweather.data.model.WeatherResponse?,
+    weatherData: iz.est.mkao.agroweather.data.model.WeatherResponse?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -253,7 +253,7 @@ data class PopularTopic(
     val question: String,
 )
 
-fun generateSmartSuggestions(weatherData: iz.est.mkao.farmweather.data.model.WeatherResponse?): List<QuestionSuggestion> {
+fun generateSmartSuggestions(weatherData: iz.est.mkao.agroweather.data.model.WeatherResponse?): List<QuestionSuggestion> {
     val suggestions = mutableListOf<QuestionSuggestion>()
     
     weatherData?.currentConditions?.let { conditions ->

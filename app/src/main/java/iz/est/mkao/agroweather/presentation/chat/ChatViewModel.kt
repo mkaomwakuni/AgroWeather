@@ -1,11 +1,9 @@
 package iz.est.mkao.agroweather.presentation.chat
 
 import android.util.Log
-import iz.est.mkao.agroweather.util.SecureLogger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import iz.est.mkao.agroweather.AgroWeatherApp
 import iz.est.mkao.agroweather.data.model.WeatherResponse
 import iz.est.mkao.agroweather.data.preferences.UserPreferences
 import iz.est.mkao.agroweather.domain.repository.WeatherRepository
@@ -13,7 +11,8 @@ import iz.est.mkao.agroweather.domain.usecase.GenerateFarmingSuggestionsUseCase
 import iz.est.mkao.agroweather.domain.usecase.GetChatMessagesUseCase
 import iz.est.mkao.agroweather.domain.usecase.ManageChatSessionsUseCase
 import iz.est.mkao.agroweather.domain.usecase.SendMessageUseCase
-import iz.est.mkao.agroweather.presentation.common.LoadingState
+import iz.est.mkao.agroweather.presentation.state.LoadingState
+import iz.est.mkao.agroweather.presentation.state.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,14 +41,10 @@ class ChatViewModel @Inject constructor(
     private var currentWeatherData: WeatherResponse? = null
 
     init {
-        // Immediately create a session synchronously to avoid timing issues
         createInitialSession()
 
         viewModelScope.launch {
-            // Load sessions
             loadChatSessions()
-
-            // Try to fetch current weather data (will be used for context)
             fetchCurrentWeather()
         }
     }
@@ -64,15 +59,16 @@ class ChatViewModel @Inject constructor(
                     val sessionId = manageChatSessionsUseCase.createNewSession()
                     _uiState.update { it.copy(currentSessionId = sessionId) }
 
-                    if (AgroWeatherApp.DEBUG_MODE) {
-                        Log.d(TAG, "Initial session created: $sessionId")
-                    }
+                    Log.d(TAG, "Initial session created: $sessionId")
 
-                    // Load messages for the new session
                     loadMessagesForCurrentSession()
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed to create initial session: ${e.message}", e)
-                    _uiState.update { it.copy(error = "Failed to initialize chat session") }
+                    _uiState.update { state ->
+                        state.copy(
+                            error = UiError.fromThrowable(e),
+                        )
+                    }
+                    Log.e(TAG, "Failed to create initial session", e)
                 }
             }
         }
@@ -105,7 +101,6 @@ class ChatViewModel @Inject constructor(
                         )
                     }
 
-                    // Load messages for the new session
                     loadMessagesForCurrentSession()
                 }
             }
@@ -118,7 +113,6 @@ class ChatViewModel @Inject constructor(
                     )
                 }
 
-                // Load messages for the selected session
                 loadMessagesForCurrentSession()
             }
 
@@ -126,7 +120,6 @@ class ChatViewModel @Inject constructor(
                 viewModelScope.launch {
                     manageChatSessionsUseCase.deleteSession(event.sessionId)
 
-                    // If we deleted the current session, create a new one
                     if (_uiState.value.currentSessionId == event.sessionId) {
                         val newSessionId = manageChatSessionsUseCase.createNewSession()
                         _uiState.update { it.copy(currentSessionId = newSessionId) }
@@ -153,11 +146,8 @@ class ChatViewModel @Inject constructor(
      * Send a message to the AI assistant with improved error handling
      */
     private fun sendMessage(message: String) {
-        if (AgroWeatherApp.DEBUG_MODE) {
-            SecureLogger.d(TAG, "Sending message: [MESSAGE_CONTENT_REDACTED]")
-        }
+        Log.d(TAG, "Sending message: [MESSAGE_CONTENT_REDACTED]")
 
-        // Clear input field and set loading state immediately for responsiveness
         _uiState.update {
             it.copy(
                 currentInput = "",
@@ -166,39 +156,31 @@ class ChatViewModel @Inject constructor(
             )
         }
 
-        // If no session exists yet, wait for it or create one
         val currentSessionId = _uiState.value.currentSessionId
         if (currentSessionId == null) {
-            if (AgroWeatherApp.DEBUG_MODE) {
-                Log.d(TAG, "No session available, creating one first...")
-            }
+            Log.d(TAG, "No session available, creating one first...")
 
             viewModelScope.launch {
                 try {
                     val sessionId = manageChatSessionsUseCase.createNewSession()
                     _uiState.update { it.copy(currentSessionId = sessionId) }
 
-                    if (AgroWeatherApp.DEBUG_MODE) {
-                        Log.d(TAG, "Created new session for message: $sessionId")
-                    }
+                    Log.d(TAG, "Created new session for message: $sessionId")
 
-                    // Now send the message with the new session
                     sendMessageWithSession(message, sessionId)
                 } catch (e: Exception) {
-                    val errorMessage = "Failed to create session: ${e.localizedMessage}"
                     _uiState.update { state ->
                         state.copy(
-                            sendMessageLoadingState = LoadingState.Error(errorMessage, e),
-                            error = errorMessage,
+                            sendMessageLoadingState = LoadingState.Idle,
+                            error = UiError.fromThrowable(e),
                         )
                     }
-                    Log.e(TAG, errorMessage, e)
+                    Log.e(TAG, "Failed to create session", e)
                 }
             }
             return
         }
 
-        // Send message with existing session
         sendMessageWithSession(message, currentSessionId)
     }
 
@@ -219,31 +201,26 @@ class ChatViewModel @Inject constructor(
                                 sendMessageLoadingState = LoadingState.Success,
                             )
                         }
-                        if (AgroWeatherApp.DEBUG_MODE) {
-                            Log.d(TAG, "Message sent successfully")
-                        }
-                        // Reload messages to show the new user message and AI response
+                        Log.d(TAG, "Message sent successfully")
                         loadMessagesForCurrentSession()
                     }
                     .onFailure { error ->
-                        val errorMessage = "Failed to send message: ${error.localizedMessage}"
                         _uiState.update { state ->
                             state.copy(
-                                sendMessageLoadingState = LoadingState.Error(errorMessage, error),
-                                error = errorMessage,
+                                sendMessageLoadingState = LoadingState.Idle,
+                                error = UiError.fromThrowable(error),
                             )
                         }
-                        Log.e(TAG, errorMessage, error)
+                        Log.e(TAG, "Failed to send message", error)
                     }
             } catch (e: Exception) {
-                val errorMessage = "Unexpected error: ${e.localizedMessage}"
                 _uiState.update { state ->
                     state.copy(
-                        sendMessageLoadingState = LoadingState.Error(errorMessage, e),
-                        error = errorMessage,
+                        sendMessageLoadingState = LoadingState.Idle,
+                        error = UiError.fromThrowable(e),
                     )
                 }
-                Log.e(TAG, errorMessage, e)
+                Log.e(TAG, "Unexpected error sending message", e)
             }
         }
     }
@@ -253,11 +230,10 @@ class ChatViewModel @Inject constructor(
      */
     private fun generateFarmingSuggestion() {
         val weatherData = currentWeatherData ?: run {
-            val errorMessage = "No weather data available for suggestions. Please wait for weather data to load."
             _uiState.update {
                 it.copy(
-                    error = errorMessage,
-                    sendMessageLoadingState = LoadingState.Error(errorMessage),
+                    error = UiError.UnknownError("No weather data available for suggestions. Please wait for weather data to load."),
+                    sendMessageLoadingState = LoadingState.Idle,
                 )
             }
             return
@@ -265,9 +241,7 @@ class ChatViewModel @Inject constructor(
 
         val currentSessionId = _uiState.value.currentSessionId ?: return
 
-        if (AgroWeatherApp.DEBUG_MODE) {
-            Log.d(TAG, "Generating farming suggestion for location: ${weatherData.resolvedAddress}")
-        }
+        Log.d(TAG, "Generating farming suggestion for location: ${weatherData.resolvedAddress}")
 
         _uiState.update {
             it.copy(
@@ -283,31 +257,26 @@ class ChatViewModel @Inject constructor(
                         _uiState.update { state ->
                             state.copy(sendMessageLoadingState = LoadingState.Success)
                         }
-                        if (AgroWeatherApp.DEBUG_MODE) {
-                            Log.d(TAG, "Farming suggestion generated successfully")
-                        }
-                        // Reload messages to show the new AI suggestion
+                        Log.d(TAG, "Farming suggestion generated successfully")
                         loadMessagesForCurrentSession()
                     }
                     .onFailure { error ->
-                        val errorMessage = "Failed to generate suggestion: ${error.localizedMessage}"
                         _uiState.update { state ->
                             state.copy(
-                                sendMessageLoadingState = LoadingState.Error(errorMessage, error),
-                                error = errorMessage,
+                                sendMessageLoadingState = LoadingState.Idle,
+                                error = UiError.fromThrowable(error),
                             )
                         }
-                        Log.e(TAG, errorMessage, error)
+                        Log.e(TAG, "Failed to generate suggestion", error)
                     }
             } catch (e: Exception) {
-                val errorMessage = "Unexpected error generating suggestion: ${e.localizedMessage}"
                 _uiState.update { state ->
                     state.copy(
-                        sendMessageLoadingState = LoadingState.Error(errorMessage, e),
-                        error = errorMessage,
+                        sendMessageLoadingState = LoadingState.Idle,
+                        error = UiError.fromThrowable(e),
                     )
                 }
-                Log.e(TAG, errorMessage, e)
+                Log.e(TAG, "Unexpected error generating suggestion", e)
             }
         }
     }
@@ -319,7 +288,11 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch {
             manageChatSessionsUseCase.getAllSessions()
                 .catch { error ->
-                    _uiState.update { it.copy(error = "Failed to load sessions: ${error.message}") }
+                    _uiState.update {
+                        it.copy(
+                            error = UiError.fromThrowable(error)
+                        )
+                    }
                 }
                 .collect { sessions ->
                     _uiState.update { it.copy(sessions = sessions) }
@@ -336,7 +309,11 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch {
             getChatMessagesUseCase(sessionId)
                 .catch { error ->
-                    _uiState.update { it.copy(error = "Failed to load messages: ${error.message}") }
+                    _uiState.update {
+                        it.copy(
+                            error = UiError.fromThrowable(error)
+                        )
+                    }
                 }
                 .collect { messages ->
                     _uiState.update { it.copy(messages = messages) }
@@ -350,16 +327,12 @@ class ChatViewModel @Inject constructor(
     private fun fetchCurrentWeather() {
         val locationSettings = userPreferences.getLocationSettings()
         val location = if (locationSettings.useCurrentLocation) {
-            // Use current location coordinates
             "${locationSettings.defaultLatitude},${locationSettings.defaultLongitude}"
         } else {
-            // Use selected location
             locationSettings.defaultLocation
         }
-        
-        if (AgroWeatherApp.DEBUG_MODE) {
-            Log.d(TAG, "Fetching current weather for location: $location")
-        }
+
+        Log.d(TAG, "Fetching current weather for location: $location")
 
         _uiState.update { it.copy(weatherLoadingState = LoadingState.Loading) }
 
@@ -371,24 +344,22 @@ class ChatViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(weatherLoadingState = LoadingState.Success)
                         }
-                        if (AgroWeatherApp.DEBUG_MODE) {
-                            Log.d(TAG, "Weather data fetched successfully for ${weatherResponse.resolvedAddress}")
-                        }
+                        Log.d(
+                            TAG,
+                            "Weather data fetched successfully for ${weatherResponse.resolvedAddress}"
+                        )
                     }
                     .onFailure { error ->
-                        val errorMessage = "Failed to fetch weather data: ${error.localizedMessage}"
                         _uiState.update {
-                            it.copy(weatherLoadingState = LoadingState.Error(errorMessage, error))
+                            it.copy(weatherLoadingState = LoadingState.Idle)
                         }
-                        Log.w(TAG, errorMessage, error)
-
+                        Log.w(TAG, "Failed to fetch weather data", error)
                     }
             } catch (e: Exception) {
-                val errorMessage = "Error fetching weather data: ${e.localizedMessage}"
                 _uiState.update {
-                    it.copy(weatherLoadingState = LoadingState.Error(errorMessage, e))
+                    it.copy(weatherLoadingState = LoadingState.Idle)
                 }
-                Log.w(TAG, errorMessage, e)
+                Log.w(TAG, "Error fetching weather data", e)
             }
         }
     }
@@ -401,22 +372,21 @@ class ChatViewModel @Inject constructor(
         val messages = _uiState.value.messages
 
         if (messages.isEmpty()) {
-            _uiState.update { it.copy(error = "Cannot save empty chat session") }
+            _uiState.update {
+                it.copy(error = UiError.UnknownError("Cannot save empty chat session"))
+            }
             return
         }
 
         viewModelScope.launch {
             try {
-                // Mark session as saved in UI state
                 _uiState.update { it.copy(isCurrentSessionSaved = true) }
-
-                if (AgroWeatherApp.DEBUG_MODE) {
-                    Log.d(TAG, "Session $currentSessionId marked as saved")
-                }
+                Log.d(TAG, "Session $currentSessionId marked as saved")
             } catch (e: Exception) {
-                val errorMessage = "Failed to save session: ${e.localizedMessage}"
-                _uiState.update { it.copy(error = errorMessage) }
-                Log.e(TAG, errorMessage, e)
+                _uiState.update {
+                    it.copy(error = UiError.fromThrowable(e))
+                }
+                Log.e(TAG, "Failed to save session", e)
             }
         }
     }

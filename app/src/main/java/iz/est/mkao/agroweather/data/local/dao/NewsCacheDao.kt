@@ -40,17 +40,17 @@ interface NewsCacheDao {
     suspend fun deleteAllNewsCache()
     
     @Query("DELETE FROM ${Constants.Database.NEWS_CACHE_TABLE} WHERE expiresAt < :currentDateTime")
-    suspend fun deleteExpiredNewsCache(currentDateTime: LocalDateTime = LocalDateTime.now())
+    suspend fun deleteExpiredNewsCache(currentDateTime: LocalDateTime)
     
     @Query("SELECT COUNT(*) FROM ${Constants.Database.NEWS_CACHE_TABLE}")
     suspend fun getNewsCacheCount(): Int
     
     @Query("SELECT COUNT(*) FROM ${Constants.Database.NEWS_CACHE_TABLE} WHERE expiresAt > :currentDateTime")
-    suspend fun getValidNewsCacheCount(currentDateTime: LocalDateTime = LocalDateTime.now()): Int
+    suspend fun getValidNewsCacheCount(currentDateTime: LocalDateTime): Int
     
     @Query("SELECT * FROM ${Constants.Database.NEWS_CACHE_TABLE} WHERE expiresAt > :currentDateTime ORDER BY cachedAt DESC")
-    suspend fun getValidNewsCache(currentDateTime: LocalDateTime = LocalDateTime.now()): List<NewsCacheEntity>
+    suspend fun getValidNewsCache(currentDateTime: LocalDateTime): List<NewsCacheEntity>
     
     @Query("SELECT * FROM ${Constants.Database.NEWS_CACHE_TABLE} WHERE expiresAt > :currentDateTime ORDER BY cachedAt DESC")
-    fun getValidNewsCacheFlow(currentDateTime: LocalDateTime = LocalDateTime.now()): Flow<List<NewsCacheEntity>>
+    fun getValidNewsCacheFlow(currentDateTime: LocalDateTime): Flow<List<NewsCacheEntity>>
 }

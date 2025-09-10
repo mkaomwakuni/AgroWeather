@@ -25,10 +25,9 @@ class ChatRepositoryImpl @Inject constructor(
     override suspend fun sendMessage(
         message: String,
         sessionId: String,
-        weatherContext: WeatherResponse?,
+        weatherContext: WeatherResponse?
     ): Result<ChatMessageUi> {
         return try {
-            // Save user message to database
             val userMessage = ChatMessage(
                 id = UUID.randomUUID().toString(),
                 content = message,
@@ -39,22 +38,18 @@ class ChatRepositoryImpl @Inject constructor(
             )
             chatDao.insertMessage(userMessage)
 
-            // Update session last activity time
             chatDao.getSessionById(sessionId)?.let { session ->
                 chatDao.insertSession(session.copy(lastUpdatedAt = LocalDateTime.now()))
             }
 
-            // Create prompt with weather context if available
             val prompt = buildPrompt(message, weatherContext)
 
-            // Send message to Gemini AI
             val response = generativeModel.generateContent(
                 content {
                     text(prompt)
                 },
             )
 
-            // Save AI response to database
             val aiResponse = saveAiResponse(response, sessionId)
 
             Result.success(aiResponse)
@@ -126,14 +121,12 @@ class ChatRepositoryImpl @Inject constructor(
                 4. Preparation advice for upcoming weather changes
             """.trimIndent()
 
-            // Send message to Gemini AI
             val response = generativeModel.generateContent(
                 content {
                     text(prompt)
                 },
             )
 
-            // Save AI response to database with a system-generated user query
             val userQuery = ChatMessage(
                 id = UUID.randomUUID().toString(),
                 content = "Generate farming suggestions based on current weather",
@@ -144,7 +137,6 @@ class ChatRepositoryImpl @Inject constructor(
             )
             chatDao.insertMessage(userQuery)
 
-            // Save AI response
             val aiResponse = saveAiResponse(response, sessionId)
 
             Result.success(aiResponse)
