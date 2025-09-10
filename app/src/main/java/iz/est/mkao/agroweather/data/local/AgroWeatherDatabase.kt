@@ -47,38 +47,38 @@ abstract class AgroWeatherDatabase : RoomDatabase() {
                     AgroWeatherDatabase::class.java,
                     Constants.Database.DATABASE_NAME,
                 )
-                    .addMigrations(MIGRATION_1_2)
                     .fallbackToDestructiveMigration() // For development - remove in production
+                    .addCallback(object : RoomDatabase.Callback() {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            super.onCreate(db)
+
+                            db.execSQL(
+                                """
+                                CREATE TABLE IF NOT EXISTS weather_cache (
+                                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                                    location TEXT NOT NULL,
+                                    data TEXT NOT NULL,
+                                    timestamp INTEGER NOT NULL
+                                )
+                                """.trimIndent(),
+                            )
+
+                            db.execSQL(
+                                """
+                                CREATE TABLE IF NOT EXISTS news_cache (
+                                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                                    category TEXT NOT NULL,
+                                    data TEXT NOT NULL,
+                                    timestamp INTEGER NOT NULL
+                                )
+                                """.trimIndent(),
+                            )
+                        }
+                    })
                     .build()
 
                 INSTANCE = instance
                 instance
-            }
-        }
-        
-        private val MIGRATION_1_2 = object : Migration(1, 2) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                // Create weather cache table
-                database.execSQL("""
-                    CREATE TABLE IF NOT EXISTS `${Constants.Database.WEATHER_CACHE_TABLE}` (
-                        `locationKey` TEXT NOT NULL,
-                        `weatherData` TEXT NOT NULL,
-                        `cachedAt` TEXT NOT NULL,
-                        `expiresAt` TEXT NOT NULL,
-                        PRIMARY KEY(`locationKey`)
-                    )
-                """.trimIndent())
-                
-                // Create news cache table
-                database.execSQL("""
-                    CREATE TABLE IF NOT EXISTS `${Constants.Database.NEWS_CACHE_TABLE}` (
-                        `category` TEXT NOT NULL,
-                        `articles` TEXT NOT NULL,
-                        `cachedAt` TEXT NOT NULL,
-                        `expiresAt` TEXT NOT NULL,
-                        PRIMARY KEY(`category`)
-                    )
-                """.trimIndent())
             }
         }
     }

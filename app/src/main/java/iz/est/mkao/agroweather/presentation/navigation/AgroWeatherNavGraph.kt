@@ -11,13 +11,24 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import iz.est.mkao.agroweather.data.model.DayWeather
 import iz.est.mkao.agroweather.presentation.chat.ChatScreen
+import iz.est.mkao.agroweather.presentation.news.NewsDetailsScreen
 import iz.est.mkao.agroweather.presentation.prompt.AgricultureActivitiesScreen
 import iz.est.mkao.agroweather.presentation.settings.WeatherSettingsScreen
 import iz.est.mkao.agroweather.presentation.suggestion.SuggestionScreen
 import iz.est.mkao.agroweather.presentation.weather.WeatherApp
+import iz.est.mkao.agroweather.presentation.weather.WeatherDayDetailsScreen
 import java.net.URLDecoder
 
+/**
+ * Main navigation graph for the AgroWeather application.
+ * This follows the Single Responsibility Principle by focusing solely on navigation setup.
+ *
+ * @param navController The navigation controller for managing navigation
+ * @param modifier Modifier for styling the navigation host
+ * @param startDestination The initial destination when the app starts
+ */
 @Composable
 fun AgroWeatherNavGraph(
     navController: NavHostController,
@@ -43,6 +54,10 @@ fun AgroWeatherNavGraph(
     }
 }
 
+/**
+ * Navigation graph extension for weather-related screens.
+ * Follows the Open/Closed Principle by allowing extension without modification.
+ */
 private fun NavGraphBuilder.weatherGraph(navController: NavHostController) {
     composable(Screen.Weather.route) {
         WeatherApp(navController = navController)
@@ -61,15 +76,15 @@ private fun NavGraphBuilder.weatherGraph(navController: NavHostController) {
 
         val dayWeather = try {
             com.google.gson.Gson().fromJson(
-                java.net.URLDecoder.decode(dayDataJson, "UTF-8"),
-                iz.est.mkao.farmweather.data.model.DayWeather::class.java,
+                URLDecoder.decode(dayDataJson, "UTF-8"),
+                DayWeather::class.java,
             )
         } catch (e: Exception) {
             null
         }
 
         if (dayWeather != null) {
-            iz.est.mkao.farmweather.presentation.weather.WeatherDayDetailsScreen(
+            WeatherDayDetailsScreen(
                 navController = navController,
                 dayWeather = dayWeather,
             )
@@ -197,7 +212,7 @@ private fun NavGraphBuilder.chatGraph(navController: NavHostController) {
         deepLinks = listOf(navDeepLink { uriPattern = "farmweather://news/{articleId}" }),
     ) { backStackEntry ->
         val articleId = backStackEntry.arguments?.getString("articleId") ?: ""
-        iz.est.mkao.farmweather.presentation.news.NewsDetailsScreen(
+        NewsDetailsScreen(
             navController = navController,
             articleId = articleId,
         )
@@ -209,12 +224,6 @@ private fun NavGraphBuilder.otherScreensGraph(navController: NavHostController) 
         SuggestionScreen(
             navController = navController,
             viewModel = hiltViewModel(),
-        )
-    }
-
-    composable(Screen.Radar.route) {
-        iz.est.mkao.farmweather.presentation.radar.WeatherRadarScreen(
-            navController = navController,
         )
     }
 

@@ -26,7 +26,7 @@ import iz.est.mkao.agroweather.data.model.NewsArticle
 
 @Composable
 fun AgroNewsSection(
-    newsUiState: iz.est.mkao.farmweather.presentation.news.NewsUiState,
+    newsUiState: iz.est.mkao.agroweather.presentation.news.NewsUiState,
     onNewsClick: (NewsArticle) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -158,14 +158,12 @@ private fun NewsContentState(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(agriculturalNews.take(6)) { article -> // Show up to 6 articles
+            items(agriculturalNews.take(6)) { article ->
                 CompactNewsCard(
                     article = article,
                     onClick = { onNewsClick(article) },
                 )
             }
-            
-            // Show total count if there are more articles
             if (agriculturalNews.size > 6) {
                 item {
                     Text(
