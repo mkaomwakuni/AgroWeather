@@ -1,56 +1,48 @@
 package iz.est.mkao.agroweather.util
 
-import android.content.Context
+import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.ProcessLifecycleOwner
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 /**
- * App lifecycle observer for memory and performance optimization
+ * App lifecycle observer for basic lifecycle logging
  */
-class AppLifecycleObserver(
-    private val context: Context,
-) : DefaultLifecycleObserver {
+class AppLifecycleObserver : DefaultLifecycleObserver {
 
-    private val scope = CoroutineScope(Dispatchers.IO)
-    private val tag = "AppLifecycleObserver"
+    companion object {
+        private const val TAG = "AppLifecycleObserver"
+    }
 
-    fun register() {
-        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+    override fun onCreate(owner: LifecycleOwner) {
+        super.onCreate(owner)
+        Log.d(TAG, "Application created")
     }
 
     override fun onStart(owner: LifecycleOwner) {
         super.onStart(owner)
-        SecureLogger.d(tag, "App moved to foreground")
+        Log.d(TAG, "Application started")
+    }
+
+    override fun onResume(owner: LifecycleOwner) {
+        super.onResume(owner)
+        Log.d(TAG, "Application resumed")
+    }
+
+    override fun onPause(owner: LifecycleOwner) {
+        super.onPause(owner)
+        Log.d(TAG, "Application paused")
     }
 
     override fun onStop(owner: LifecycleOwner) {
         super.onStop(owner)
-        SecureLogger.d(tag, "App moved to background")
+        Log.d(TAG, "Application stopped")
 
-
-        scope.launch {
-            performBackgroundCleanup()
-        }
+        // Clean up resources when app goes to background
+        System.gc() // Suggest garbage collection
     }
 
-    private suspend fun performBackgroundCleanup() {
-        try {
-            // Clean up cache if needed
-            MemoryUtils.cleanupIfNeeded(context)
-
-            // Force garbage collection if low memory
-            if (MemoryUtils.isLowMemory(context)) {
-                System.gc()
-                SecureLogger.d(tag, "Performed garbage collection due to low memory")
-            }
-
-            SecureLogger.d(tag, "Background cleanup completed")
-        } catch (e: Exception) {
-            SecureLogger.e(tag, "Error during background cleanup", e)
-        }
+    override fun onDestroy(owner: LifecycleOwner) {
+        super.onDestroy(owner)
+        Log.d(TAG, "Application destroyed")
     }
 }

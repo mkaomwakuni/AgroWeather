@@ -1,5 +1,6 @@
 package iz.est.mkao.agroweather.di
 
+import android.app.Application
 import android.content.Context
 import com.google.ai.client.generativeai.GenerativeModel
 import dagger.Module
@@ -8,10 +9,11 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import iz.est.mkao.agroweather.AgroWeatherApp
+import iz.est.mkao.agroweather.BuildConfig
 import iz.est.mkao.agroweather.data.api.NewsApiService
 import iz.est.mkao.agroweather.data.api.WeatherApiService
-import iz.est.mkao.agroweather.data.local.ChatDao
 import iz.est.mkao.agroweather.data.local.AgroWeatherDatabase
+import iz.est.mkao.agroweather.data.local.ChatDao
 import iz.est.mkao.agroweather.data.preferences.UserPreferences
 import iz.est.mkao.agroweather.data.repository.ChatRepository
 import iz.est.mkao.agroweather.data.repository.ChatRepositoryImpl
@@ -20,9 +22,8 @@ import iz.est.mkao.agroweather.data.repository.NewsRepository
 import iz.est.mkao.agroweather.data.repository.NewsRepositoryImpl
 import iz.est.mkao.agroweather.data.repository.WeatherRepositoryImpl
 import iz.est.mkao.agroweather.domain.repository.WeatherRepository
-import iz.est.mkao.agroweather.util.Constants
+import iz.est.mkao.agroweather.util.AppLifecycleObserver
 import iz.est.mkao.agroweather.util.Logger
-import iz.est.mkao.agroweather.util.NetworkUtils
 import iz.est.mkao.agroweather.util.TemperatureUtils
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -53,13 +54,13 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideWeatherCacheDao(database: AgroWeatherDatabase): iz.est.mkao.farmweather.data.local.dao.WeatherCacheDao {
+    fun provideWeatherCacheDao(database: AgroWeatherDatabase): iz.est.mkao.agroweather.data.local.dao.WeatherCacheDao {
         return database.weatherCacheDao()
     }
 
     @Provides
     @Singleton
-    fun provideNewsCacheDao(database: AgroWeatherDatabase): iz.est.mkao.farmweather.data.local.dao.NewsCacheDao {
+    fun provideNewsCacheDao(database: AgroWeatherDatabase): iz.est.mkao.agroweather.data.local.dao.NewsCacheDao {
         return database.newsCacheDao()
     }
 
@@ -91,7 +92,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideCache(cacheDir: File): Cache {
-        return Cache(cacheDir, Constants.Network.CACHE_SIZE)
+        return Cache(cacheDir, 10 * 1024 * 1024)
     }
 
     @Provides
@@ -101,28 +102,17 @@ object AppModule {
         cache: Cache,
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
-            .connectTimeout(Constants.Network.CONNECT_TIMEOUT, TimeUnit.SECONDS)
-            .readTimeout(Constants.Network.READ_TIMEOUT, TimeUnit.SECONDS)
-            .writeTimeout(Constants.Network.WRITE_TIMEOUT, TimeUnit.SECONDS)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .writeTimeout(10, TimeUnit.SECONDS)
             .cache(cache)
             .addInterceptor { chain ->
-                var request = chain.request()
-
-                // Add caching headers based on network availability
-                request = if (NetworkUtils.isNetworkAvailable(context)) {
-                    request.newBuilder()
-                        .header("Cache-Control", "public, max-age=${Constants.Network.CACHE_MAX_AGE}")
-                        .build()
-                } else {
-                    request.newBuilder()
-                        .header("Cache-Control", "public, only-if-cached, max-stale=${Constants.Network.CACHE_MAX_STALE}")
-                        .build()
-                }
+                val request = chain.request()
                 chain.proceed(request)
             }
 
         // Add logging interceptor only in debug mode
-        if (AgroWeatherApp.DEBUG_MODE) {
+        if (BuildConfig.DEBUG) {
             val loggingInterceptor = HttpLoggingInterceptor { message ->
                 Logger.d("HTTP", message)
             }
@@ -166,22 +156,21 @@ object AppModule {
     // Domain use cases
     @Provides
     @Singleton
-    fun provideCalculateIrrigationSuitabilityUseCase(): iz.est.mkao.farmweather.domain.usecase.irrigation.CalculateIrrigationSuitabilityUseCase {
-        return iz.est.mkao.farmweather.domain.usecase.irrigation.CalculateIrrigationSuitabilityUseCase()
+    fun provideCalculateIrrigationSuitabilityUseCase(): iz.est.mkao.agroweather.domain.usecase.irrigation.CalculateIrrigationSuitabilityUseCase {
+        return iz.est.mkao.agroweather.domain.usecase.irrigation.CalculateIrrigationSuitabilityUseCase()
     }
 
     @Provides
     @Singleton
-    fun provideGetWeatherGradientUseCase(): iz.est.mkao.farmweather.domain.usecase.weather.GetWeatherGradientUseCase {
-        return iz.est.mkao.farmweather.domain.usecase.weather.GetWeatherGradientUseCase()
+    fun provideGetWeatherGradientUseCase(): iz.est.mkao.agroweather.domain.usecase.weather.GetWeatherGradientUseCase {
+        return iz.est.mkao.agroweather.domain.usecase.weather.GetWeatherGradientUseCase()
     }
 
     @Provides
     @Singleton
-    fun provideGetWeatherDescriptionsUseCase(): iz.est.mkao.farmweather.domain.usecase.weather.GetWeatherDescriptionsUseCase {
-        return iz.est.mkao.farmweather.domain.usecase.weather.GetWeatherDescriptionsUseCase()
+    fun provideGetWeatherDescriptionsUseCase(): iz.est.mkao.agroweather.domain.usecase.weather.GetWeatherDescriptionsUseCase {
+        return iz.est.mkao.agroweather.domain.usecase.weather.GetWeatherDescriptionsUseCase()
     }
-
 
     @Provides 
     @Singleton
@@ -226,9 +215,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providePerformanceMonitor(
-        @ApplicationContext context: Context,
-    ): iz.est.mkao.farmweather.util.PerformanceMonitor {
-        return iz.est.mkao.farmweather.util.PerformanceMonitor(context)
+    fun provideAppLifecycleObserver(): AppLifecycleObserver {
+        return AppLifecycleObserver()
     }
 }
