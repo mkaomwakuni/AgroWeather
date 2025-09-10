@@ -41,43 +41,20 @@ android {
             isDebuggable = true
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            buildConfigField("boolean", "DEBUG_MODE", "true")
-            buildConfigField("String", "LOG_LEVEL", "\"DEBUG\"")
-            buildConfigField("boolean", "ENABLE_LOGGING", "true")
-            
-
             manifestPlaceholders["usesCleartextTraffic"] = true
         }
 
         release {
-
             isMinifyEnabled = true
             isShrinkResources = true
             isDebuggable = false
             
-
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
             
-            buildConfigField("boolean", "DEBUG_MODE", "false")
-            buildConfigField("String", "LOG_LEVEL", "\"ERROR\"")
-            buildConfigField("boolean", "ENABLE_LOGGING", "false")
-            
-
             manifestPlaceholders["usesCleartextTraffic"] = false
-            
-
-            buildConfigField("boolean", "STRIP_DEBUG", "true")
-        }
-
-        create("staging") {
-            initWith(getByName("debug"))
-            applicationIdSuffix = ".staging"
-            versionNameSuffix = "-staging"
-            buildConfigField("boolean", "DEBUG_MODE", "true")
-            buildConfigField("String", "LOG_LEVEL", "\"INFO\"")
         }
     }
     compileOptions {
@@ -199,12 +176,9 @@ dependencies {
     implementation(libs.hilt.work)
     ksp(libs.hilt.compiler.additional)
 
-    // OSMDroid for maps
-    implementation("org.osmdroid:osmdroid-android:6.1.16")
-    implementation("androidx.preference:preference-ktx:1.2.1")
     
     // Lottie for animations
-    implementation("com.airbnb.android:lottie-compose:6.2.0")
+    implementation(libs.lottie.compose)
 
 
 

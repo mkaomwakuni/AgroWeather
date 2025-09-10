@@ -1,6 +1,6 @@
 [versions]
 accompanistSystemuicontroller = "0.32.0"
-agp = "8.11.0-alpha03"
+agp = "8.11.1"
 kotlin = "1.9.10"
 coreKtx = "1.16.0"
 junit = "4.13.2"
@@ -9,6 +9,7 @@ espressoCore = "3.6.1"
 lifecycleRuntimeKtx = "2.8.7"
 activityCompose = "1.10.1"
 composeBom = "2024.09.00"
+lottieCompose = "6.6.7"
 material = "1.5.4"
 navigationCompose = "2.8.2"
 # Additional dependencies
@@ -57,6 +58,7 @@ androidx-navigation-compose = { group = "androidx.navigation", name = "navigatio
 gemini-ai = { group = "com.google.ai.client.generativeai", name = "generativeai", version.ref = "geminiAi" }
 
 # Retrofit and OkHttp
+lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottieCompose" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 retrofit-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
