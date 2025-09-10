@@ -1,25 +1,50 @@
 package iz.est.mkao.agroweather.presentation.suggestion.components
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Flare
+import androidx.compose.material.icons.filled.Opacity
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.Water
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import iz.est.mkao.agroweather.presentation.common.LoadingState
-import iz.est.mkao.agroweather.ui.theme.*
+import iz.est.mkao.agroweather.presentation.state.LoadingState
+import iz.est.mkao.agroweather.ui.theme.CloudyGray
+import iz.est.mkao.agroweather.ui.theme.GrassGreen
+import iz.est.mkao.agroweather.ui.theme.IrrigationBlue
+import iz.est.mkao.agroweather.ui.theme.SoilBrown
+import iz.est.mkao.agroweather.ui.theme.SunnyYellow
 import kotlin.math.roundToInt
 
 @Composable
 fun WeatherOvercastSection(
-    weatherData: iz.est.mkao.farmweather.data.model.WeatherResponse?,
+    weatherData: iz.est.mkao.agroweather.data.model.WeatherResponse?,
     loadingState: LoadingState,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -34,7 +59,7 @@ fun WeatherOvercastSection(
         )
 
         when (loadingState) {
-            is LoadingState.Loading -> {
+            LoadingState.Loading -> {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -42,29 +67,6 @@ fun WeatherOvercastSection(
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                }
-            }
-            is LoadingState.Error -> {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                    ),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = "Failed to load weather data",
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        TextButton(onClick = onRetry) {
-                            Text("Retry", color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
                 }
             }
             else -> {
@@ -79,7 +81,7 @@ fun WeatherOvercastSection(
 }
 
 @Composable
-private fun WeatherDataGrid(weather: iz.est.mkao.farmweather.data.model.WeatherResponse) {
+private fun WeatherDataGrid(weather: iz.est.mkao.agroweather.data.model.WeatherResponse) {
     val currentConditions = weather.currentConditions
     val today = weather.days.firstOrNull()
     
@@ -90,8 +92,11 @@ private fun WeatherDataGrid(weather: iz.est.mkao.farmweather.data.model.WeatherR
     val avgSoilMoisture = todayHourlyData.mapNotNull { it.soilMoisture }.takeIf { it.isNotEmpty() }?.average()
     val avgSoilTemperature = todayHourlyData.mapNotNull { it.soilTemperature }.takeIf { it.isNotEmpty() }?.average()
     val totalEvapotranspiration = todayHourlyData.mapNotNull { it.evapotranspiration }.takeIf { it.isNotEmpty() }?.sum()
-    val avgUVIndex = todayHourlyData.mapNotNull { it.uvindex.takeIf { uv -> uv > 0 } }.takeIf { it.isNotEmpty() }?.average()
-    val avgDirectRadiation = todayHourlyData.mapNotNull { it.solarradiation.takeIf { solar -> solar > 0 } }.takeIf { it.isNotEmpty() }?.average()
+    val avgUVIndex = todayHourlyData.mapNotNull { it.uvindex?.takeIf { uv -> uv > 0 } }
+        .takeIf { it.isNotEmpty() }?.average()
+    val avgDirectRadiation =
+        todayHourlyData.mapNotNull { it.solarradiation?.takeIf { solar -> solar > 0 } }
+            .takeIf { it.isNotEmpty() }?.average()
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // First row: Temperature and Rainfall
@@ -123,7 +128,7 @@ private fun WeatherDataGrid(weather: iz.est.mkao.farmweather.data.model.WeatherR
             WeatherCard(
                 title = "UV Index",
                 value = when {
-                    today?.uvindex != null && today.uvindex > 0 -> "${today.uvindex.roundToInt()}"
+                    today?.uvindex != null && today.uvindex!! > 0 -> "${today.uvindex!!.roundToInt()}"
                     avgUVIndex != null -> "${avgUVIndex.roundToInt()}"
                     else -> "N/A"
                 },
@@ -134,7 +139,7 @@ private fun WeatherDataGrid(weather: iz.est.mkao.farmweather.data.model.WeatherR
             WeatherCard(
                 title = "Solar Radiation",
                 value = when {
-                    today?.solarenergy != null && today.solarenergy > 0 -> "${(today.solarenergy / 24).roundToInt()} W/m²"
+                    today?.solarenergy != null && today.solarenergy!! > 0 -> "${(today.solarenergy!! / 24).roundToInt()} W/m²"
                     avgDirectRadiation != null -> "${avgDirectRadiation.roundToInt()} W/m²"
                     else -> "N/A"
                 },
@@ -153,7 +158,7 @@ private fun WeatherDataGrid(weather: iz.est.mkao.farmweather.data.model.WeatherR
                 title = "Soil Moisture",
                 value = when {
                     avgSoilMoisture != null -> "${(avgSoilMoisture * 100).roundToInt()}%"
-                    today?.soilMoisture != null -> "${(today.soilMoisture * 100).roundToInt()}%"
+                    today?.soilMoisture != null -> "${(today.soilMoisture!! * 100).roundToInt()}%"
                     else -> "N/A"
                 },
                 modifier = Modifier.weight(1f),
@@ -164,7 +169,7 @@ private fun WeatherDataGrid(weather: iz.est.mkao.farmweather.data.model.WeatherR
                 title = "Soil Temperature",
                 value = when {
                     avgSoilTemperature != null -> "${avgSoilTemperature.roundToInt()}°C"
-                    today?.soilTemperature != null -> "${today.soilTemperature.roundToInt()}°C"
+                    today?.soilTemperature != null -> "${today.soilTemperature!!.roundToInt()}°C"
                     else -> "N/A"
                 },
                 modifier = Modifier.weight(1f),

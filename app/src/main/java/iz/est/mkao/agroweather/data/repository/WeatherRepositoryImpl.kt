@@ -1,8 +1,6 @@
 package iz.est.mkao.agroweather.data.repository
 
 import android.util.Log
-import iz.est.mkao.agroweather.util.SecureLogger
-import iz.est.mkao.agroweather.AgroWeatherApp
 import iz.est.mkao.agroweather.data.api.WeatherApiService
 import iz.est.mkao.agroweather.data.mapper.toDomain
 import iz.est.mkao.agroweather.data.model.WeatherResponse
@@ -36,9 +34,7 @@ class WeatherRepositoryImpl @Inject constructor(
      */
     override suspend fun getWeatherData(location: String): Result<WeatherResponse> {
         return executeWithRetry {
-            if (AgroWeatherApp.DEBUG_MODE) {
-                SecureLogger.d(TAG, "Fetching weather data for location: $location")
-            }
+            Log.d(TAG, "Fetching weather data for location: $location")
 
             val (latitude, longitude) = parseLocation(location)
             val response = apiService.getWeatherData(
@@ -63,11 +59,15 @@ class WeatherRepositoryImpl @Inject constructor(
             // Clamp to Open-Meteo's free tier limit of 16 days
             val clampedForecastDays = minOf(forecastDays, 16)
 
-            if (AgroWeatherApp.DEBUG_MODE) {
-                Log.d(TAG, "Fetching weather data for location: $location, forecast days: $clampedForecastDays")
-                if (forecastDays > 16) {
-                    Log.w(TAG, "Requested $forecastDays days, clamped to 16 days (Open-Meteo free tier limit)")
-                }
+            Log.d(
+                TAG,
+                "Fetching weather data for location: $location, forecast days: $clampedForecastDays"
+            )
+            if (forecastDays > 16) {
+                Log.w(
+                    TAG,
+                    "Requested $forecastDays days, clamped to 16 days (Open-Meteo free tier limit)"
+                )
             }
 
             val (latitude, longitude) = parseLocation(location)
@@ -86,9 +86,7 @@ class WeatherRepositoryImpl @Inject constructor(
      */
     override suspend fun getCurrentWeather(location: String): Result<WeatherResponse> {
         return executeWithRetry {
-            if (AgroWeatherApp.DEBUG_MODE) {
-                Log.d(TAG, "Fetching current weather for location: $location")
-            }
+            Log.d(TAG, "Fetching current weather for location: $location")
 
             val (latitude, longitude) = parseLocation(location)
             val response = apiService.getCurrentWeather(
@@ -115,16 +113,15 @@ class WeatherRepositoryImpl @Inject constructor(
             } else {
                 // Default to a sample location (Berlin) if parsing fails
                 // In production, you would use a geocoding service here
-                if (AgroWeatherApp.DEBUG_MODE) {
-                    Log.w(TAG, "Unable to parse location '$location', using default coordinates")
-                }
+                Log.w(TAG, "Unable to parse location '$location', using default coordinates")
                 Pair(52.52, 13.41)
             }
         } catch (e: Exception) {
             // Fallback to Berlin coordinates if parsing fails
-            if (AgroWeatherApp.DEBUG_MODE) {
-                Log.w(TAG, "Error parsing location '$location': ${e.message}, using default coordinates")
-            }
+            Log.w(
+                TAG,
+                "Error parsing location '$location': ${e.message}, using default coordinates"
+            )
             Pair(52.52, 13.41)
         }
     }
@@ -142,7 +139,7 @@ class WeatherRepositoryImpl @Inject constructor(
             try {
                 val result = apiCall()
                 if (result.isSuccess) {
-                    if (attempt > 0 && AgroWeatherApp.DEBUG_MODE) {
+                    if (attempt > 0) {
                         Log.d(TAG, "API call succeeded after ${attempt + 1} attempts")
                     }
                     return result
@@ -163,9 +160,7 @@ class WeatherRepositoryImpl @Inject constructor(
                     return Result.failure(e)
                 }
 
-                if (AgroWeatherApp.DEBUG_MODE) {
-                    Log.w(TAG, "Retryable error on attempt ${attempt + 1}/$maxRetries: ${e.message}")
-                }
+                Log.w(TAG, "Retryable error on attempt ${attempt + 1}/$maxRetries: ${e.message}")
             }
 
             // Don't delay after the last attempt
@@ -190,9 +185,7 @@ class WeatherRepositoryImpl @Inject constructor(
             if (response.isSuccessful) {
                 response.body()?.let { body ->
                     val mapped = mapper(body)
-                    if (AgroWeatherApp.DEBUG_MODE) {
-                        Log.d(TAG, "API call successful")
-                    }
+                    Log.d(TAG, "API call successful")
                     Result.success(mapped)
                 } ?: run {
                     val error = "Empty response body"
@@ -229,19 +222,9 @@ class WeatherRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Log errors based on build configuration
+     * Log errors
      */
     private fun logError(message: String, exception: Throwable?) {
-        when (AgroWeatherApp.LOG_LEVEL) {
-            "DEBUG", "INFO" -> {
-                Log.e(TAG, message, exception)
-            }
-            "ERROR" -> {
-                if (exception != null) {
-                    Log.e(TAG, message, exception)
-                }
-            }
-            // In production, we might want to use a crash reporting service
-        }
+        Log.e(TAG, message, exception)
     }
 }

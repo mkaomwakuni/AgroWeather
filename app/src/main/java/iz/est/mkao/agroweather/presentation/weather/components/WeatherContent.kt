@@ -3,19 +3,15 @@ package iz.est.mkao.agroweather.presentation.weather.components
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import iz.est.mkao.agroweather.domain.model.WeatherThemeColors
-import iz.est.mkao.agroweather.presentation.navigation.DynamicColors.weatherColors
+import iz.est.mkao.agroweather.presentation.state.LoadingState
 import iz.est.mkao.agroweather.presentation.weather.WeatherUiState
 import iz.est.mkao.agroweather.presentation.weather.WeatherViewModel
 
@@ -43,7 +39,7 @@ fun WeatherContent(
                 selectedCity = uiState.selectedCity,
                 availableCities = uiState.availableCities,
                 showCityPicker = showCityPicker,
-                isLoadingCities = uiState.loadingState == iz.est.mkao.farmweather.presentation.weather.LoadingState.LoadingCities,
+                isLoadingCities = uiState.loadingState == LoadingState.LoadingCities,
                 currentConditions = uiState.weatherData?.currentConditions,
                 location = uiState.weatherData?.resolvedAddress,
                 temperatureUtils = viewModel.temperatureUtils,

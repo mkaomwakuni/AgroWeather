@@ -40,17 +40,17 @@ interface WeatherCacheDao {
     suspend fun deleteAllWeatherCache()
     
     @Query("DELETE FROM ${Constants.Database.WEATHER_CACHE_TABLE} WHERE expiresAt < :currentDateTime")
-    suspend fun deleteExpiredWeatherCache(currentDateTime: LocalDateTime = LocalDateTime.now())
+    suspend fun deleteExpiredWeatherCache(currentDateTime: LocalDateTime)
     
     @Query("SELECT COUNT(*) FROM ${Constants.Database.WEATHER_CACHE_TABLE}")
     suspend fun getWeatherCacheCount(): Int
     
     @Query("SELECT COUNT(*) FROM ${Constants.Database.WEATHER_CACHE_TABLE} WHERE expiresAt > :currentDateTime")
-    suspend fun getValidWeatherCacheCount(currentDateTime: LocalDateTime = LocalDateTime.now()): Int
+    suspend fun getValidWeatherCacheCount(currentDateTime: LocalDateTime): Int
     
     @Query("SELECT * FROM ${Constants.Database.WEATHER_CACHE_TABLE} WHERE expiresAt > :currentDateTime ORDER BY cachedAt DESC")
-    suspend fun getValidWeatherCache(currentDateTime: LocalDateTime = LocalDateTime.now()): List<WeatherCacheEntity>
+    suspend fun getValidWeatherCache(currentDateTime: LocalDateTime): List<WeatherCacheEntity>
     
     @Query("SELECT * FROM ${Constants.Database.WEATHER_CACHE_TABLE} WHERE expiresAt > :currentDateTime ORDER BY cachedAt DESC")
-    fun getValidWeatherCacheFlow(currentDateTime: LocalDateTime = LocalDateTime.now()): Flow<List<WeatherCacheEntity>>
+    fun getValidWeatherCacheFlow(currentDateTime: LocalDateTime): Flow<List<WeatherCacheEntity>>
 }
